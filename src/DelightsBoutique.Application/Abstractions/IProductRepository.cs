@@ -23,6 +23,10 @@ public interface IProductRepository
     /// <summary>Tracked entity, for admin mutation.</summary>
     Task<Product?> GetEntityBySlugAsync(string slug, CancellationToken ct);
 
+    /// <summary>Tracked entities still waiting on at least one bulk-CSV-named photo —
+    /// the candidate pool a batch photo upload matches uploaded filenames against.</summary>
+    Task<List<Product>> GetEntitiesWithPendingImagesAsync(CancellationToken ct);
+
     Task<PagedResult<ProductDto>> SearchAsync(ProductSearchFilter filter, CancellationToken ct);
 
     /// <summary>Distinct sizes/colors across every product matching the given scope —
@@ -40,6 +44,10 @@ public interface IProductRepository
     Task<List<ProductDto>> GetAutoFillAsync(ProductAutoFillRule rule, int limit, CancellationToken ct);
 
     Task<bool> SlugExistsAsync(string slug, CancellationToken ct);
+
+    /// <summary>Case-insensitive — "Red Dress" and "red dress" count as the same name,
+    /// otherwise the duplicate-name check it backs would be trivially bypassed by casing.</summary>
+    Task<bool> NameExistsAsync(string name, CancellationToken ct);
 
     Task AddAsync(Product product, CancellationToken ct);
     Task UpdateAsync(Product product, CancellationToken ct);

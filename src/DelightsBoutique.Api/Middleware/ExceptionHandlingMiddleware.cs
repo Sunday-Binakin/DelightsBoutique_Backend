@@ -49,6 +49,11 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             context.Response.StatusCode = StatusCodes.Status409Conflict;
             await context.Response.WriteAsJsonAsync(new { error = new { code = "CONFLICT", message = ex.Message } });
         }
+        catch (DuplicateNameException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(new { error = new { code = "CONFLICT", message = ex.Message } });
+        }
         catch (ProductUnavailableException ex)
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;

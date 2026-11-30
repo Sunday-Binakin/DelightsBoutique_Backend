@@ -6,7 +6,7 @@ namespace DelightsBoutique.IntegrationTests;
 
 public class AdminProductsBulkUploadTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory>
 {
-    private const string Header = "slug,name,categorySlug,description,retailPrice,wholesalePrice,wholesaleMoq,compareAtPrice,tone,badge,stockStatus,sizes,colors,imageUrls";
+    private const string Header = "slug,name,categorySlug,description,retailPrice,wholesalePrice,wholesaleMoq,compareAtPrice,tone,badge,stockStatus,sizes,colors,images";
 
     [Fact]
     public async Task BulkUpload_WithWrongPermission_Returns403()
@@ -38,8 +38,8 @@ public class AdminProductsBulkUploadTests(CustomWebApplicationFactory factory) :
         var goodSlug = $"bulk-good-{Guid.NewGuid():N}"[..24];
         var csv = new StringBuilder()
             .AppendLine(Header)
-            .AppendLine($"{goodSlug},Good Product,{categorySlug},A fine product,50,,,,Rose,,InStock,,,")
-            .AppendLine($",Bad Price Product,{categorySlug},Has a bad price,not-a-number,,,,Rose,,InStock,,,")
+            .AppendLine($"{goodSlug},Good Product,{categorySlug},A fine product,50,,,,Rose,,InStock,,,good.jpg")
+            .AppendLine($",Bad Price Product,{categorySlug},Has a bad price,not-a-number,,,,Rose,,InStock,,,bad.jpg")
             .ToString();
 
         var response = await admin.PostMultipartAsync("/api/admin/products/bulk-upload", Encoding.UTF8.GetBytes(csv), fileName: "products.csv", contentType: "text/csv");
@@ -68,7 +68,7 @@ public class AdminProductsBulkUploadTests(CustomWebApplicationFactory factory) :
 
         var csv = new StringBuilder()
             .AppendLine(Header)
-            .AppendLine($"{existingSlug},Duplicate,{categorySlug},desc,50,,,,Rose,,InStock,,,")
+            .AppendLine($"{existingSlug},Duplicate,{categorySlug},desc,50,,,,Rose,,InStock,,,dup.jpg")
             .ToString();
 
         var response = await admin.PostMultipartAsync("/api/admin/products/bulk-upload", Encoding.UTF8.GetBytes(csv), fileName: "products.csv", contentType: "text/csv");
@@ -76,6 +76,30 @@ public class AdminProductsBulkUploadTests(CustomWebApplicationFactory factory) :
         var body = await TestAuthHelper.ReadJsonAsync(response);
         body.GetProperty("errorCount").GetInt32().Should().Be(1);
         body.GetProperty("rows")[0].GetProperty("error").GetString().Should().Contain(existingSlug);
+    }
+
+    [Fact]
+    public async Task BulkUpload_RowWithNoImages_ReportsRowFailure_NotPersisted()
+    {
+        var admin = await TestAuthHelper.LoginAsAsync(factory, CustomWebApplicationFactory.ManageProductsStaffEmail);
+        var categorySlug = $"bulk-cat4-{Guid.NewGuid():N}"[..20];
+        await admin.PostAsync("/api/admin/categories", new { slug = categorySlug, name = "Bulk Upload Category 4", tone = "Rose" });
+
+        var slug = $"bulk-noimg-{Guid.NewGuid():N}"[..24];
+        var csv = new StringBuilder()
+            .AppendLine(Header)
+            .AppendLine($"{slug},No Image Product,{categorySlug},desc,50,,,,Rose,,InStock,,,")
+            .ToString();
+
+        var response = await admin.PostMultipartAsync("/api/admin/products/bulk-upload", Encoding.UTF8.GetBytes(csv), fileName: "products.csv", contentType: "text/csv");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await TestAuthHelper.ReadJsonAsync(response);
+        body.GetProperty("errorCount").GetInt32().Should().Be(1);
+        body.GetProperty("rows")[0].GetProperty("error").GetString().Should().Contain("images is required");
+
+        var getResponse = await admin.GetAsync($"/api/products/{slug}");
+        getResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]

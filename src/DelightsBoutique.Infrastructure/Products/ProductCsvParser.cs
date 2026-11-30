@@ -9,14 +9,15 @@ namespace DelightsBoutique.Infrastructure.Products;
 
 /// <summary>CsvHelper is a third-party parsing library, so it stays behind this
 /// Infrastructure implementation of an Application-defined interface — same pattern as
-/// ImageSharpImageValidator behind IImageValidator. Confirmed column schema (per the
-/// frontend's R3 integration request): slug,name,categorySlug,description,retailPrice,
-/// wholesalePrice,wholesaleMoq,compareAtPrice,tone,badge,stockStatus,sizes,colors,
-/// imageUrls — sizes/colors/imageUrls are ';'-separated within their cell to avoid
-/// colliding with CSV's own ',' delimiter. A row whose slug already exists on another
-/// product fails that row (DuplicateSlugException from the reused CreateProductCommand
-/// pipeline) rather than updating it — bulk upload never silently overwrites existing
-/// catalog data.</summary>
+/// ImageSharpImageValidator behind IImageValidator. Column schema: slug,name,categorySlug,
+/// description,retailPrice,wholesalePrice,wholesaleMoq,compareAtPrice,tone,badge,
+/// stockStatus,sizes,colors,images — sizes/colors/images are ';'-separated within their
+/// cell to avoid colliding with CSV's own ',' delimiter. "images" holds plain filenames,
+/// not URLs (the owner has no storage access to produce one) — resolved to real photos by
+/// a batch upload matched against these names after the CSV import (see
+/// BulkMatchProductImagesCommand). A row whose slug already exists on another product
+/// fails that row (DuplicateSlugException from the reused CreateProductCommand pipeline)
+/// rather than updating it — bulk upload never silently overwrites existing catalog data.</summary>
 public class ProductCsvParser : IProductCsvParser
 {
     private class RawRow
@@ -34,7 +35,7 @@ public class ProductCsvParser : IProductCsvParser
         [Name("stockStatus")] public string? StockStatus { get; set; }
         [Name("sizes")] public string? Sizes { get; set; }
         [Name("colors")] public string? Colors { get; set; }
-        [Name("imageUrls")] public string? ImageUrls { get; set; }
+        [Name("images")] public string? Images { get; set; }
     }
 
     public List<ProductCsvRow> Parse(byte[] fileBytes)
@@ -105,7 +106,7 @@ public class ProductCsvParser : IProductCsvParser
             rowNumber, raw.Slug, raw.Name ?? "", raw.CategorySlug ?? "", raw.Description ?? "",
             retailPrice, wholesalePrice, wholesaleMoq, compareAtPrice,
             tone, badge, stockStatus,
-            SplitMultiValue(raw.Sizes), SplitMultiValue(raw.Colors), SplitMultiValue(raw.ImageUrls), error);
+            SplitMultiValue(raw.Sizes), SplitMultiValue(raw.Colors), SplitMultiValue(raw.Images), error);
     }
 
     private static List<string>? SplitMultiValue(string? cell) =>

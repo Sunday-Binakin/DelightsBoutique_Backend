@@ -47,7 +47,7 @@ public class Order
             Subtotal = lines.Sum(l => l.Quantity * l.UnitPrice)
         };
 
-        order.Items = lines.Select(l => OrderItem.Create(order.Id, l.Slug, l.Name, l.Quantity, l.UnitPrice, l.Size, l.Color)).ToList();
+        order.Items = lines.Select(l => OrderItem.Create(order.Id, l.Slug, l.Name, l.Quantity, l.UnitPrice, l.Size, l.Color, l.ImageUrl)).ToList();
         return order;
     }
 

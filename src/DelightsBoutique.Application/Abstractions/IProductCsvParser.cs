@@ -11,7 +11,10 @@ public record ProductCsvRow(
     int RowNumber, string? Slug, string Name, string CategorySlug, string Description,
     decimal RetailPrice, decimal? WholesalePrice, int? WholesaleMoq, decimal? CompareAtPrice,
     Tone Tone, Badge? Badge, StockStatus StockStatus,
-    List<string>? Sizes, List<string>? Colors, List<string>? ImageUrls, string? ParseError);
+    // Plain filenames (e.g. "red-dress-1.jpg"), not URLs — the owner doesn't have
+    // storage access to produce a real URL. Resolved into real ImageUrls later by
+    // matching an uploaded batch of photos against these names (BulkMatchProductImagesCommand).
+    List<string>? Sizes, List<string>? Colors, List<string>? ImageFileNames, string? ParseError);
 
 public interface IProductCsvParser
 {

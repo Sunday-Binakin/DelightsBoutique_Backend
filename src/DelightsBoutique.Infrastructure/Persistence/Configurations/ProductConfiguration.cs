@@ -19,5 +19,6 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Sizes).HasColumnType("text[]");
         builder.Property(p => p.Colors).HasColumnType("text[]");
         builder.Property(p => p.ImageUrls).HasColumnType("text[]");
+        builder.Property(p => p.PendingImageFileNames).HasColumnType("text[]");
     }
 }

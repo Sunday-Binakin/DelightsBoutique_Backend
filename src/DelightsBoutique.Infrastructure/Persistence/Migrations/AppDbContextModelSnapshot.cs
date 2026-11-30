@@ -218,6 +218,10 @@ namespace DelightsBoutique.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("color");
 
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("image_url");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -367,6 +371,11 @@ namespace DelightsBoutique.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name");
+
+                    b.Property<List<string>>("PendingImageFileNames")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("pending_image_file_names");
 
                     b.Property<decimal>("Rating")
                         .HasColumnType("numeric(3,2)")

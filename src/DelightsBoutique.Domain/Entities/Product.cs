@@ -22,6 +22,14 @@ public class Product
     public List<string> Sizes { get; private set; } = [];
     public List<string> Colors { get; private set; } = [];
     public List<string> ImageUrls { get; private set; } = [];
+
+    /// <summary>Filenames a bulk-CSV row named in its "images" column, waiting to be
+    /// matched against a later batch photo upload (see BulkMatchProductImagesCommand) —
+    /// a CSV can't carry the photo itself, only what the owner says it's called. Cleared
+    /// one entry at a time as each is matched; a product created outside the CSV flow
+    /// never has any of these since its real ImageUrls are already known at creation.</summary>
+    public List<string> PendingImageFileNames { get; private set; } = [];
+
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -45,7 +53,7 @@ public class Product
         decimal retailPrice, decimal? wholesalePrice, int? wholesaleMoq, decimal? compareAtPrice,
         Tone tone, Badge? badge, StockStatus stockStatus,
         IReadOnlyList<string>? sizes = null, IReadOnlyList<string>? colors = null, IReadOnlyList<string>? imageUrls = null,
-        decimal rating = 0, int reviewCount = 0)
+        decimal rating = 0, int reviewCount = 0, IReadOnlyList<string>? pendingImageFileNames = null)
     {
         var now = DateTime.UtcNow;
         return new Product
@@ -67,9 +75,24 @@ public class Product
             Sizes = sizes?.ToList() ?? [],
             Colors = colors?.ToList() ?? [],
             ImageUrls = imageUrls?.ToList() ?? [],
+            PendingImageFileNames = pendingImageFileNames?.ToList() ?? [],
             CreatedAt = now,
             UpdatedAt = now
         };
+    }
+
+    /// <summary>Called once per uploaded photo that matched this product's pending list —
+    /// moves the filename out of PendingImageFileNames and the real URL into ImageUrls.
+    /// Case-insensitive, matching how the owner is unlikely to retype a filename's exact
+    /// case between the CSV and the photo batch.</summary>
+    public void MatchPendingImage(string fileName, string url)
+    {
+        var index = PendingImageFileNames.FindIndex(f => string.Equals(f, fileName, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) return;
+
+        PendingImageFileNames.RemoveAt(index);
+        ImageUrls.Add(url);
+        UpdatedAt = DateTime.UtcNow;
     }
 
     /// <summary>
