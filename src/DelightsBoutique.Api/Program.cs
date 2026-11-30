@@ -113,6 +113,7 @@ builder.Services.AddSingleton<IPasswordGenerator, PasswordGenerator>();
 builder.Services.AddScoped<IOtpChallengeStore, EfOtpChallengeStore>();
 builder.Services.AddScoped<IOtpEmailSender, GmailSmtpOtpEmailSender>();
 builder.Services.AddSingleton<IRuntimeEnvironment>(new RuntimeEnvironmentInfo(builder.Environment.IsDevelopment()));
+builder.Services.AddSingleton<ISiteUrlProvider, ConfigSiteUrlProvider>();
 
 // --- Notifications: composite email+WhatsApp, delivered via a background queue so a slow
 // provider never adds latency to the request that triggered the notification. ---

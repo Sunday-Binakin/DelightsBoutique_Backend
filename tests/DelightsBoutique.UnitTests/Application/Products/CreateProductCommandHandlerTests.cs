@@ -56,4 +56,16 @@ public class CreateProductCommandHandlerTests
         await act.Should().ThrowAsync<DuplicateSlugException>();
         _products.Verify(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Fact]
+    public async Task Handle_DuplicateName_ThrowsDuplicateNameException()
+    {
+        _products.Setup(r => r.SlugExistsAsync("my-slug", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _products.Setup(r => r.NameExistsAsync("Rose Scarf", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var act = () => CreateHandler().Handle(Command("my-slug"), CancellationToken.None);
+
+        await act.Should().ThrowAsync<DuplicateNameException>();
+        _products.Verify(r => r.AddAsync(It.IsAny<Product>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

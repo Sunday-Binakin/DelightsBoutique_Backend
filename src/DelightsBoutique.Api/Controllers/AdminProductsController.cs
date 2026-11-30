@@ -1,6 +1,7 @@
 using DelightsBoutique.Api.Filters;
 using DelightsBoutique.Application.Products.Commands;
 using DelightsBoutique.Application.Products.Dtos;
+using DelightsBoutique.Application.Products.Queries;
 using DelightsBoutique.Domain.Enums;
 using FluentValidation;
 using FluentValidation.Results;
@@ -14,6 +15,10 @@ namespace DelightsBoutique.Api.Controllers;
 [RequirePermission(Permission.ManageProducts)]
 public class AdminProductsController(IMediator mediator) : ControllerBase
 {
+    [HttpGet("pending-images")]
+    public async Task<IActionResult> GetPendingImages(CancellationToken ct) =>
+        Ok(await mediator.Send(new GetPendingProductImagesQuery(), ct));
+
     [HttpPost]
     public async Task<IActionResult> Create(CreateProductBody body, CancellationToken ct)
     {
@@ -67,6 +72,39 @@ public class AdminProductsController(IMediator mediator) : ControllerBase
         await file.CopyToAsync(ms, ct);
 
         var result = await mediator.Send(new BulkUploadProductsCommand(ms.ToArray()), ct);
+        return Ok(result);
+    }
+
+    private const int MaxImageFileBytes = 5_242_880; // 5MB — matches AdminUploadsController.UploadImage
+    private const int MaxImageFileCount = 200;
+
+    [HttpPost("bulk-images")]
+    // Generous enough for ~200 real phone photos at up to 5MB each — Kestrel's own ceiling,
+    // same reasoning as the single-file endpoints: keeps the explicit checks below reachable
+    // instead of hitting Kestrel's unfixable raw ProblemDetails response.
+    [RequestSizeLimit(1_073_741_824)]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> BulkImages(List<IFormFile> files, CancellationToken ct)
+    {
+        if (files.Count == 0)
+            throw new ValidationException([new ValidationFailure("files", "At least one file is required.")]);
+
+        if (files.Count > MaxImageFileCount)
+            throw new ValidationException([new ValidationFailure("files", $"{files.Count} files were sent; the limit is {MaxImageFileCount}.")]);
+
+        var oversized = files.FirstOrDefault(f => f.Length > MaxImageFileBytes);
+        if (oversized is not null)
+            throw new ValidationException([new ValidationFailure("files", $"'{oversized.FileName}' exceeds 5MB.")]);
+
+        var uploaded = new List<UploadedImageFile>(files.Count);
+        foreach (var file in files)
+        {
+            using var ms = new MemoryStream();
+            await file.CopyToAsync(ms, ct);
+            uploaded.Add(new UploadedImageFile(file.FileName, ms.ToArray()));
+        }
+
+        var result = await mediator.Send(new BulkMatchProductImagesCommand(uploaded), ct);
         return Ok(result);
     }
 }

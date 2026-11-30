@@ -16,12 +16,15 @@ public class CreateProductCommandHandler(IProductRepository products) : IRequest
         if (await products.SlugExistsAsync(slug, cancellationToken))
             throw new DuplicateSlugException(slug);
 
+        if (await products.NameExistsAsync(request.Name, cancellationToken))
+            throw new DuplicateNameException(request.Name);
+
         var product = Product.Create(
             slug, request.Name, request.CategorySlug, request.Description,
             request.RetailPrice, request.WholesalePrice, request.WholesaleMoq, request.CompareAtPrice,
             request.Tone, request.Badge, request.StockStatus,
             request.Sizes, request.Colors, request.ImageUrls,
-            request.Rating ?? 0, request.ReviewCount ?? 0);
+            request.Rating ?? 0, request.ReviewCount ?? 0, request.PendingImageFileNames);
 
         await products.AddAsync(product, cancellationToken);
 

@@ -32,6 +32,17 @@ public class BulkUploadProductsCommandHandler(IProductCsvParser csvParser, IMedi
                 continue;
             }
 
+            // A bulk-imported product can't go live with no way to ever get a photo — unlike
+            // the single-product admin form (which uploads a real photo immediately, so an
+            // empty gallery there is the admin's own deliberate choice), a CSV row with a
+            // blank images cell would otherwise create a product nothing will ever match a
+            // photo to. Require at least one filename instead of silently leaving it bare.
+            if (row.ImageFileNames is not { Count: > 0 })
+            {
+                results.Add(new BulkUploadRowResult(row.RowNumber, false, row.Slug, "images is required — list at least one photo filename."));
+                continue;
+            }
+
             try
             {
                 // Re-sent through the same pipeline as the single-product endpoint —
@@ -41,7 +52,7 @@ public class BulkUploadProductsCommandHandler(IProductCsvParser csvParser, IMedi
                     row.Slug, row.Name, row.CategorySlug, row.Description,
                     row.RetailPrice, row.WholesalePrice, row.WholesaleMoq, row.CompareAtPrice,
                     null, null, row.Tone, row.Badge, row.StockStatus,
-                    row.Sizes, row.Colors, row.ImageUrls);
+                    row.Sizes, row.Colors, ImageUrls: null, PendingImageFileNames: row.ImageFileNames);
 
                 var created = await mediator.Send(command, ct);
                 results.Add(new BulkUploadRowResult(row.RowNumber, true, created.Slug, null));
@@ -54,6 +65,10 @@ public class BulkUploadProductsCommandHandler(IProductCsvParser csvParser, IMedi
             catch (DuplicateSlugException ex)
             {
                 results.Add(new BulkUploadRowResult(row.RowNumber, false, null, ex.Message));
+            }
+            catch (DuplicateNameException ex)
+            {
+                results.Add(new BulkUploadRowResult(row.RowNumber, false, row.Slug, ex.Message));
             }
         }
 

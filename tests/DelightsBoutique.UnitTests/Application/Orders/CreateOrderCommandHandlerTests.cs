@@ -22,6 +22,7 @@ public class CreateOrderCommandHandlerTests
     private readonly Mock<IOrderNotificationRepository> _notifications = new();
     private readonly Mock<ISiteContentRepository> _siteContent = new();
     private readonly Mock<INotificationQueue> _notificationQueue = new();
+    private readonly Mock<ISiteUrlProvider> _siteUrlProvider = new();
 
     private CreateOrderCommandHandler CreateHandler()
     {
@@ -32,7 +33,7 @@ public class CreateOrderCommandHandlerTests
         return new CreateOrderCommandHandler(
             _products.Object, _customerFlags.Object, _phoneNormalizer.Object,
             _orderIdGenerator.Object, _pricing.Object, _orders.Object, _notifications.Object,
-            _siteContent.Object, _notificationQueue.Object);
+            _siteContent.Object, _notificationQueue.Object, _siteUrlProvider.Object);
     }
 
     private static CreateOrderCommand Command(params OrderLineRequest[] items) => new(

@@ -14,12 +14,13 @@ public class OrderItem
     public decimal UnitPrice { get; private set; }
     public string? Size { get; private set; }
     public string? Color { get; private set; }
+    public string? ImageUrl { get; private set; }
 
     protected OrderItem() { }
 
     /// <summary>Only ever called from Order.Create, same assembly — Application never
     /// constructs an OrderItem directly, keeping the aggregate boundary tight.</summary>
-    internal static OrderItem Create(string orderId, string slug, string name, int quantity, decimal unitPrice, string? size, string? color) => new()
+    internal static OrderItem Create(string orderId, string slug, string name, int quantity, decimal unitPrice, string? size, string? color, string? imageUrl) => new()
     {
         Id = Guid.NewGuid(),
         OrderId = orderId,
@@ -28,6 +29,7 @@ public class OrderItem
         Quantity = quantity,
         UnitPrice = unitPrice,
         Size = size,
-        Color = color
+        Color = color,
+        ImageUrl = imageUrl
     };
 }

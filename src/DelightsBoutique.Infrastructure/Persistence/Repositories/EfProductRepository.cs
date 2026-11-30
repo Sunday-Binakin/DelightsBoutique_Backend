@@ -23,6 +23,9 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
     public Task<Product?> GetEntityBySlugAsync(string slug, CancellationToken ct) =>
         db.Products.FirstOrDefaultAsync(p => p.Slug == slug, ct);
 
+    public Task<List<Product>> GetEntitiesWithPendingImagesAsync(CancellationToken ct) =>
+        db.Products.Where(p => p.PendingImageFileNames.Any()).ToListAsync(ct);
+
     // NOTE: this filter-building block is deliberately duplicated in GetFacetsAsync below,
     // not shared via a helper returning a named row type — tried that once (a private
     // record instead of the anonymous type), and confirmed live against the real database
@@ -217,6 +220,11 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
 
     public Task<bool> SlugExistsAsync(string slug, CancellationToken ct) =>
         db.Products.AnyAsync(p => p.Slug == slug, ct);
+
+    // ILike with no wildcards is an exact case-insensitive match, not a substring search —
+    // same technique SearchAsync/GetFacetsAsync already use for name matching elsewhere here.
+    public Task<bool> NameExistsAsync(string name, CancellationToken ct) =>
+        db.Products.AnyAsync(p => EF.Functions.ILike(p.Name, name), ct);
 
     public async Task AddAsync(Product product, CancellationToken ct)
     {
