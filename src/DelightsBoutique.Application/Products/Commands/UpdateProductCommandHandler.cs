@@ -16,7 +16,8 @@ public class UpdateProductCommandHandler(IProductRepository products) : IRequest
             request.Name, request.CategorySlug, request.Description,
             request.RetailPrice, request.WholesalePrice, request.WholesaleMoq, request.CompareAtPrice,
             request.Rating, request.ReviewCount, request.Tone, request.Badge, request.StockStatus,
-            request.Sizes, request.Colors, request.ImageUrls);
+            request.Sizes, request.Colors, request.ImageUrls,
+            request.Variants?.Select(v => (v.Size, v.Color, v.StockStatus)).ToList());
 
         await products.UpdateAsync(product, cancellationToken);
 

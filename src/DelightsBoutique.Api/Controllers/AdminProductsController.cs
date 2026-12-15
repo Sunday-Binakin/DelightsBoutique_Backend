@@ -19,6 +19,13 @@ public class AdminProductsController(IMediator mediator) : ControllerBase
     public async Task<IActionResult> GetPendingImages(CancellationToken ct) =>
         Ok(await mediator.Send(new GetPendingProductImagesQuery(), ct));
 
+    // One-time maintenance call for the per-variant-stock rollout — safe to call more than
+    // once (see BackfillProductVariantsCommand); not something the admin UI needs to wire
+    // a button for, just something to hit once via Swagger/curl after deploying this feature.
+    [HttpPost("backfill-variants")]
+    public async Task<IActionResult> BackfillVariants(CancellationToken ct) =>
+        Ok(await mediator.Send(new BackfillProductVariantsCommand(), ct));
+
     [HttpPost]
     public async Task<IActionResult> Create(CreateProductBody body, CancellationToken ct)
     {
@@ -26,7 +33,7 @@ public class AdminProductsController(IMediator mediator) : ControllerBase
             body.Slug, body.Name, body.CategorySlug, body.Description,
             body.RetailPrice, body.WholesalePrice, body.WholesaleMoq, body.CompareAtPrice,
             body.Rating, body.ReviewCount, body.Tone, body.Badge, body.StockStatus,
-            body.Sizes, body.Colors, body.ImageUrls);
+            body.Sizes, body.Colors, body.ImageUrls, Variants: body.Variants);
 
         var created = await mediator.Send(command, ct);
         return CreatedAtAction(nameof(ProductsController.GetBySlug), "Products", new { slug = created.Slug }, created);
@@ -39,7 +46,7 @@ public class AdminProductsController(IMediator mediator) : ControllerBase
             slug, body.Name, body.CategorySlug, body.Description,
             body.RetailPrice, body.WholesalePrice, body.WholesaleMoq, body.CompareAtPrice,
             body.Rating, body.ReviewCount, body.Tone, body.Badge, body.StockStatus,
-            body.Sizes, body.Colors, body.ImageUrls);
+            body.Sizes, body.Colors, body.ImageUrls, body.Variants);
 
         var updated = await mediator.Send(command, ct);
         return updated is null ? NotFound() : Ok(updated);

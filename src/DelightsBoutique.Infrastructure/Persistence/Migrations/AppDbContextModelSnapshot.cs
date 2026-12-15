@@ -429,6 +429,39 @@ namespace DelightsBoutique.Infrastructure.Persistence.Migrations
                     b.ToTable("products", (string)null);
                 });
 
+            modelBuilder.Entity("DelightsBoutique.Domain.Entities.ProductVariant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .HasColumnType("text")
+                        .HasColumnName("color");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Size")
+                        .HasColumnType("text")
+                        .HasColumnName("size");
+
+                    b.Property<int>("StockStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("stock_status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_variants");
+
+                    b.HasIndex("ProductId", "Size", "Color")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_variants_product_id_size_color");
+
+                    b.ToTable("product_variants", (string)null);
+                });
+
             modelBuilder.Entity("DelightsBoutique.Domain.Entities.SiteContent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -618,9 +651,24 @@ namespace DelightsBoutique.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_order_items_orders_order_id");
                 });
 
+            modelBuilder.Entity("DelightsBoutique.Domain.Entities.ProductVariant", b =>
+                {
+                    b.HasOne("DelightsBoutique.Domain.Entities.Product", null)
+                        .WithMany("Variants")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_variants_products_product_id");
+                });
+
             modelBuilder.Entity("DelightsBoutique.Domain.Entities.Order", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("DelightsBoutique.Domain.Entities.Product", b =>
+                {
+                    b.Navigation("Variants");
                 });
 #pragma warning restore 612, 618
         }

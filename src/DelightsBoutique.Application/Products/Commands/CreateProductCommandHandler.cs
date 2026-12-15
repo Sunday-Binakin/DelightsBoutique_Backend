@@ -24,7 +24,8 @@ public class CreateProductCommandHandler(IProductRepository products) : IRequest
             request.RetailPrice, request.WholesalePrice, request.WholesaleMoq, request.CompareAtPrice,
             request.Tone, request.Badge, request.StockStatus,
             request.Sizes, request.Colors, request.ImageUrls,
-            request.Rating ?? 0, request.ReviewCount ?? 0, request.PendingImageFileNames);
+            request.Rating ?? 0, request.ReviewCount ?? 0, request.PendingImageFileNames,
+            request.Variants?.Select(v => (v.Size, v.Color, v.StockStatus)).ToList());
 
         await products.AddAsync(product, cancellationToken);
 

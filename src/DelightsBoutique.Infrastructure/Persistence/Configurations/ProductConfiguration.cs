@@ -20,5 +20,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Colors).HasColumnType("text[]");
         builder.Property(p => p.ImageUrls).HasColumnType("text[]");
         builder.Property(p => p.PendingImageFileNames).HasColumnType("text[]");
+
+        builder.HasMany(p => p.Variants)
+            .WithOne()
+            .HasForeignKey(v => v.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
