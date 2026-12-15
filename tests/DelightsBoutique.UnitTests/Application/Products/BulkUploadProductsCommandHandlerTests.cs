@@ -20,7 +20,7 @@ public class BulkUploadProductsCommandHandlerTests
 
     private static ProductDto SampleDto(string slug) => new(
         Guid.NewGuid(), slug, "Name", "cat", "Category", "desc", 50m, null, null, null,
-        0m, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow);
+        0m, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow, []);
 
     [Fact]
     public async Task Handle_ParseError_RecordsRowFailureWithoutCallingMediator()

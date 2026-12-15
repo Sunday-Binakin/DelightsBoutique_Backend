@@ -12,7 +12,8 @@ public record CreateProductCommand(
     List<string>? Sizes, List<string>? Colors, List<string>? ImageUrls,
     // Only the bulk-CSV path sets this — filenames named in the CSV's "images" column,
     // resolved into real ImageUrls later by a batch photo upload (BulkMatchProductImagesCommand).
-    List<string>? PendingImageFileNames = null)
+    List<string>? PendingImageFileNames = null,
+    List<ProductVariantDto>? Variants = null)
     : IRequest<ProductDto>, IAuditableCommand
 {
     public string DescribeAction() => $"Created product '{Slug ?? Name}'";

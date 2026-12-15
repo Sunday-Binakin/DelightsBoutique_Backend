@@ -27,6 +27,12 @@ public interface IProductRepository
     /// the candidate pool a batch photo upload matches uploaded filenames against.</summary>
     Task<List<Product>> GetEntitiesWithPendingImagesAsync(CancellationToken ct);
 
+    /// <summary>Every product, tracked, with its Variants loaded — for the one-time
+    /// BackfillProductVariantsCommand. Loads the whole catalog into memory at once,
+    /// deliberately not paged: this is an admin-triggered maintenance operation run at
+    /// most a handful of times, against a boutique-sized catalog, not a hot path.</summary>
+    Task<List<Product>> GetAllEntitiesAsync(CancellationToken ct);
+
     Task<PagedResult<ProductDto>> SearchAsync(ProductSearchFilter filter, CancellationToken ct);
 
     /// <summary>Distinct sizes/colors across every product matching the given scope —

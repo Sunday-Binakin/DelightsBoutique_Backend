@@ -14,6 +14,7 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
         RuleFor(x => x.WholesaleMoq).GreaterThan(0).When(x => x.WholesalePrice is not null);
         RuleFor(x => x.Tone).IsInEnum();
         RuleFor(x => x.StockStatus).IsInEnum();
+        RuleForEach(x => x.Variants).ChildRules(v => v.RuleFor(i => i.StockStatus).IsInEnum());
         RuleFor(x => x.CategorySlug)
             .NotEmpty()
             .MustAsync(async (slug, ct) => await categories.SlugExistsAsync(slug, ct))

@@ -17,14 +17,18 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
          select new ProductDto(p.Id, p.Slug, p.Name, p.CategorySlug, c != null ? c.Name : p.CategorySlug,
              p.Description, p.RetailPrice, p.WholesalePrice, p.WholesaleMoq, p.CompareAtPrice,
              p.Rating, p.ReviewCount, p.Tone, p.Badge, p.StockStatus,
-             p.Sizes, p.Colors, p.ImageUrls, p.CreatedAt, p.UpdatedAt))
+             p.Sizes, p.Colors, p.ImageUrls, p.CreatedAt, p.UpdatedAt,
+             p.Variants.Select(v => new ProductVariantDto(v.Size, v.Color, v.StockStatus)).ToList()))
         .FirstOrDefaultAsync(ct);
 
     public Task<Product?> GetEntityBySlugAsync(string slug, CancellationToken ct) =>
-        db.Products.FirstOrDefaultAsync(p => p.Slug == slug, ct);
+        db.Products.Include(p => p.Variants).FirstOrDefaultAsync(p => p.Slug == slug, ct);
 
     public Task<List<Product>> GetEntitiesWithPendingImagesAsync(CancellationToken ct) =>
         db.Products.Where(p => p.PendingImageFileNames.Any()).ToListAsync(ct);
+
+    public Task<List<Product>> GetAllEntitiesAsync(CancellationToken ct) =>
+        db.Products.Include(p => p.Variants).ToListAsync(ct);
 
     // NOTE: this filter-building block is deliberately duplicated in GetFacetsAsync below,
     // not shared via a helper returning a named row type — tried that once (a private
@@ -111,7 +115,8 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
             .Select(x => new ProductDto(x.p.Id, x.p.Slug, x.p.Name, x.p.CategorySlug, x.CategoryName,
                 x.p.Description, x.p.RetailPrice, x.p.WholesalePrice, x.p.WholesaleMoq, x.p.CompareAtPrice,
                 x.p.Rating, x.p.ReviewCount, x.p.Tone, x.p.Badge, x.p.StockStatus,
-                x.p.Sizes, x.p.Colors, x.p.ImageUrls, x.p.CreatedAt, x.p.UpdatedAt))
+                x.p.Sizes, x.p.Colors, x.p.ImageUrls, x.p.CreatedAt, x.p.UpdatedAt,
+                x.p.Variants.Select(v => new ProductVariantDto(v.Size, v.Color, v.StockStatus)).ToList()))
             .ToListAsync(ct);
 
         return new PagedResult<ProductDto>(data, filter.Page, filter.Limit, total);
@@ -179,7 +184,8 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
                             select new ProductDto(p.Id, p.Slug, p.Name, p.CategorySlug, c != null ? c.Name : p.CategorySlug,
                                 p.Description, p.RetailPrice, p.WholesalePrice, p.WholesaleMoq, p.CompareAtPrice,
                                 p.Rating, p.ReviewCount, p.Tone, p.Badge, p.StockStatus,
-                                p.Sizes, p.Colors, p.ImageUrls, p.CreatedAt, p.UpdatedAt))
+                                p.Sizes, p.Colors, p.ImageUrls, p.CreatedAt, p.UpdatedAt,
+                                p.Variants.Select(v => new ProductVariantDto(v.Size, v.Color, v.StockStatus)).ToList()))
             .ToListAsync(ct);
 
         var bySlug = found.ToDictionary(p => p.Slug);
@@ -214,7 +220,8 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
             .Select(x => new ProductDto(x.p.Id, x.p.Slug, x.p.Name, x.p.CategorySlug, x.CategoryName,
                 x.p.Description, x.p.RetailPrice, x.p.WholesalePrice, x.p.WholesaleMoq, x.p.CompareAtPrice,
                 x.p.Rating, x.p.ReviewCount, x.p.Tone, x.p.Badge, x.p.StockStatus,
-                x.p.Sizes, x.p.Colors, x.p.ImageUrls, x.p.CreatedAt, x.p.UpdatedAt))
+                x.p.Sizes, x.p.Colors, x.p.ImageUrls, x.p.CreatedAt, x.p.UpdatedAt,
+                x.p.Variants.Select(v => new ProductVariantDto(v.Size, v.Color, v.StockStatus)).ToList()))
             .ToListAsync(ct);
     }
 
@@ -232,7 +239,23 @@ public class EfProductRepository(AppDbContext db) : IProductRepository
         await db.SaveChangesAsync(ct);
     }
 
-    public Task UpdateAsync(Product product, CancellationToken ct) => db.SaveChangesAsync(ct);
+    public Task UpdateAsync(Product product, CancellationToken ct)
+    {
+        // A freshly-created ProductVariant already has its (client-generated, non-default)
+        // Guid Id set before EF ever sees it. Reached only via fixup from this already-tracked
+        // Product (never through db.Add()), EF's default heuristic assumes a non-default key
+        // means the row already exists, tracking it Unchanged/Modified instead of Added — which
+        // produces a 0-row UPDATE and a bogus DbUpdateConcurrencyException. Attaching it
+        // ourselves first (while it's still genuinely Detached) sidesteps that heuristic.
+        foreach (var variant in product.Variants)
+        {
+            var entry = db.Entry(variant);
+            if (entry.State == EntityState.Detached)
+                entry.State = EntityState.Added;
+        }
+
+        return db.SaveChangesAsync(ct);
+    }
 
     public async Task DeleteAsync(Product product, CancellationToken ct)
     {

@@ -36,7 +36,7 @@ public class CreateOrderCommandHandler(
             if (product is null)
                 throw new ValidationException([new ValidationFailure($"items[{i}].slug", $"Product '{item.Slug}' does not exist.")]);
 
-            product.EnsureAvailable(); // ProductUnavailableException -> 400
+            product.EnsureVariantAvailable(item.Size, item.Color); // ProductUnavailableException/ProductVariantUnavailableException -> 400
 
             var unitPrice = pricing.ResolveUnitPrice(product, item.Quantity, isWholesale);
             lines.Add(new OrderLineInput(product.Slug, product.Name, item.Quantity, unitPrice, item.Size, item.Color, product.ImageUrls.FirstOrDefault()));
@@ -79,7 +79,7 @@ public class CreateOrderCommandHandler(
     {
         PaymentMethod.BankTransfer => "Bank transfer",
         PaymentMethod.MobileMoney => "Mobile money",
-        PaymentMethod.CashOnDeliveryOrPickup => "Cash on delivery/pickup",
+        PaymentMethod.CashOnDeliveryOrPickup => "Payment confirms order",
         _ => method.ToString()
     };
 

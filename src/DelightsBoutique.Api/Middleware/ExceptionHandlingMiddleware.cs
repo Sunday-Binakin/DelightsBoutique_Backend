@@ -59,6 +59,11 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
         }
+        catch (ProductVariantUnavailableException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = new { code = "VALIDATION_ERROR", message = ex.Message } });
+        }
         catch (PaymentProofNotAllowedException ex)
         {
             context.Response.StatusCode = StatusCodes.Status409Conflict;

@@ -25,7 +25,7 @@ public class CreateProductCommandHandlerTests
         _products.Setup(r => r.SlugExistsAsync("my-slug", It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _products.Setup(r => r.GetBySlugAsync("my-slug", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProductDto(Guid.NewGuid(), "my-slug", "Rose Scarf", "accessories", "Accessories",
-                "desc", 50m, null, null, null, 0, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow));
+                "desc", 50m, null, null, null, 0, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow, []));
 
         var result = await CreateHandler().Handle(Command("my-slug"), CancellationToken.None);
 
@@ -39,7 +39,7 @@ public class CreateProductCommandHandlerTests
         _products.Setup(r => r.SlugExistsAsync("rose-scarf", It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _products.Setup(r => r.GetBySlugAsync("rose-scarf", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProductDto(Guid.NewGuid(), "rose-scarf", "Rose Scarf", "accessories", "Accessories",
-                "desc", 50m, null, null, null, 0, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow));
+                "desc", 50m, null, null, null, 0, 0, Tone.Rose, null, StockStatus.InStock, [], [], [], DateTime.UtcNow, DateTime.UtcNow, []));
 
         var result = await CreateHandler().Handle(Command(), CancellationToken.None);
 
